@@ -8988,6 +8988,13 @@ class AICoachService: ObservableObject {
             detail: "保存済みモデルをこの端末で実行できるか確認します。成功したらこの会話から Gemma を使います。",
             type: .planning
         )
+        manager.updateModelLoadProgress(
+            LocalAssistantLoadProgress(
+                fraction: 0.18,
+                message: "ローカルGemmaを端末内で起動確認中",
+                isDone: false
+            )
+        )
         applyLiveExecutionStatus(
             LocalExecutionStatusUpdate(
                 stage: .warmingRuntime,
@@ -9006,6 +9013,13 @@ class AICoachService: ObservableObject {
         manager.refreshEnvironment()
 
         if availability == .executable {
+            manager.updateModelLoadProgress(
+                LocalAssistantLoadProgress(
+                    fraction: 1.0,
+                    message: "端末内Gemmaの起動確認に成功しました",
+                    isDone: true
+                )
+            )
             addThoughtStep(
                 "ローカルモデルを確認",
                 detail: "端末内 Gemma の self-check が成功しました。このターンはローカル推論を優先します。",
@@ -9025,10 +9039,18 @@ class AICoachService: ObservableObject {
             return true
         }
 
-        let reason = manager.runtimeDiagnosticSummary
-            ?? manager.runtimeWarningMessage
+        let reason = LocalAssistantRuntimeBridge.shared.lastRuntimeDiagnostic?.detailedMessage
             ?? LocalAssistantRuntimeBridge.shared.lastRuntimeError
+            ?? manager.runtimeDiagnosticMessage
+            ?? manager.runtimeWarningMessage
             ?? "ローカルモデルの self-check に失敗しました。"
+        manager.updateModelLoadProgress(
+            LocalAssistantLoadProgress(
+                fraction: 1.0,
+                message: "ローカルGemmaの起動確認に失敗しました",
+                isDone: true
+            )
+        )
         addThoughtStep(
             "ローカル起動に失敗",
             detail: reason,
