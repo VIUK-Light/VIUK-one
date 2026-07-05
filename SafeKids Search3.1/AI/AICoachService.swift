@@ -2083,8 +2083,12 @@ class AICoachService: ObservableObject {
         // 前の生成タスクが残っていればキャンセルしてから新規タスクを開始する
         activeGenerationTask?.cancel()
         activeGenerationTask = Task {
+            let localGemmaReady = await self.prepareLocalGemmaForRequestIfNeeded(
+                attachedImages: attachedImages,
+                requestStartedAt: requestStartedAt
+            )
             let remoteAvailable = subscriptionManager.canUseRemoteAI && !self.apiKeys.isEmpty
-            let canUseLocalGemma = LocalAssistantModelManager.shared.canExecuteInstalledModel && attachedImages.isEmpty
+            let canUseLocalGemma = localGemmaReady && attachedImages.isEmpty
             let routeDecision = self.conversationOrchestrator.routeDecision(
                 for: AIConversationRouteRequest(
                     prompt: prompt,
@@ -8950,6 +8954,98 @@ class AICoachService: ObservableObject {
             guard !Task.isCancelled else { return }
             LocalAssistantRuntimeBridge.shared.prewarmIfPossible()
         }
+    }
+
+    private func prepareLocalGemmaForRequestIfNeeded(
+        attachedImages: [Data],
+        requestStartedAt: Date
+    ) async -> Bool {
+        guard attachedImages.isEmpty else { return false }
+
+        let manager = LocalAssistantModelManager.shared
+        if manager.canExecuteInstalledModel {
+            return true
+        }
+
+        guard let installedModelURL = manager.installedModelURL else {
+            return false
+        }
+
+        guard manager.canAttemptInstalledModel else {
+            let reason = manager.runtimeDiagnosticSummary
+                ?? manager.runtimeWarningMessage
+                ?? "保存済みモデルはありますが、このビルドでは実行入口を確認できません。"
+            addThoughtStep(
+                "ローカルモデルは未起動",
+                detail: reason,
+                type: .planning
+            )
+            return false
+        }
+
+        addThoughtStep(
+            "ローカルモデルを起動確認",
+            detail: "保存済みモデルをこの端末で実行できるか確認します。成功したらこの会話から Gemma を使います。",
+            type: .planning
+        )
+        applyLiveExecutionStatus(
+            LocalExecutionStatusUpdate(
+                stage: .warmingRuntime,
+                title: "ローカルGemmaを起動確認中",
+                detail: "モデルファイルと LiteRT-LM / ローカル runtime を確認しています。",
+                estimatedProgress: 18,
+                runnerLabel: LocalAssistantRuntimeBridge.shared.runtimeLabel,
+                warmState: .coldStart,
+                elapsedSeconds: Date().timeIntervalSince(requestStartedAt)
+            )
+        )
+
+        let availability = await LocalAssistantRuntimeBridge.shared.performSelfCheck(
+            installedModelURL: installedModelURL
+        )
+        manager.refreshEnvironment()
+
+        if availability == .executable {
+            addThoughtStep(
+                "ローカルモデルを確認",
+                detail: "端末内 Gemma の self-check が成功しました。このターンはローカル推論を優先します。",
+                type: .planning
+            )
+            applyLiveExecutionStatus(
+                LocalExecutionStatusUpdate(
+                    stage: .routing,
+                    title: "ローカルGemmaを使用",
+                    detail: "self-check済みの端末内モデルへルーティングします。",
+                    estimatedProgress: 28,
+                    runnerLabel: LocalAssistantRuntimeBridge.shared.runtimeLabel,
+                    warmState: .warmReady,
+                    elapsedSeconds: Date().timeIntervalSince(requestStartedAt)
+                )
+            )
+            return true
+        }
+
+        let reason = manager.runtimeDiagnosticSummary
+            ?? manager.runtimeWarningMessage
+            ?? LocalAssistantRuntimeBridge.shared.lastRuntimeError
+            ?? "ローカルモデルの self-check に失敗しました。"
+        addThoughtStep(
+            "ローカル起動に失敗",
+            detail: reason,
+            type: .planning
+        )
+        applyLiveExecutionStatus(
+            LocalExecutionStatusUpdate(
+                stage: .routing,
+                title: "ローカルGemmaは未使用",
+                detail: "\(reason) APIへローカル成功扱いでは切り替えません。",
+                estimatedProgress: 22,
+                runnerLabel: LocalAssistantRuntimeBridge.shared.runtimeLabel,
+                warmState: .coldStart,
+                elapsedSeconds: Date().timeIntervalSince(requestStartedAt)
+            )
+        )
+        return false
     }
     
     private func handleError(_ message: String) {
