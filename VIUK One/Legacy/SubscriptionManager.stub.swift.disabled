@@ -1,0 +1,45 @@
+/*
+仕様:
+- 役割: 旧スタブ実装。現在は未使用で、購読管理の仮置き参照として残している。
+- 状態: `.disabled` のためビルド対象外。
+- 触る場面: 現行 `Subscription/SubscriptionManager.swift` と比較したいときだけ参照する。
+*/
+#if false
+import Foundation
+
+/// Placeholder stub for subscription/feature gating.
+/// Replace with the app's real implementation if available.
+final class SubscriptionManager {
+    static let shared = SubscriptionManager()
+    private init() {}
+
+    enum Plan: String {
+        case free
+        case standard
+    }
+
+    enum Feature {
+        case aiAnalysis
+    }
+
+    // Simulated current plan. Update as needed.
+    var currentPlan: Plan = .free
+
+    func checkFeatureAccess(_ feature: Feature) -> Bool {
+        switch feature {
+        case .aiAnalysis:
+            // Allow AI analysis for non-free plans in this stub
+            return currentPlan != .free
+        }
+    }
+
+    var remainingAIUsageString: String {
+        switch currentPlan {
+        case .free:
+            return "0/10"
+        case .standard:
+            return "∞"
+        }
+    }
+}
+#endif
