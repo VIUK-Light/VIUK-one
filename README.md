@@ -2,7 +2,7 @@
 
 VIUK One は、Web、学習、AI、ストーリー体験をひとつのワークスペースから扱う SwiftUI アプリです。
 
-旧プロジェクト名として `SafeKids Search3.1` がパスやスキーム名に残っていますが、アプリ上の表示名は `VIUK One` です。
+旧プロジェクト名として `VIUK One` がパスやスキーム名に残っていますが、アプリ上の表示名は `VIUK One` です。
 
 ## What This Project Is
 
@@ -45,7 +45,7 @@ This repository is under active development.
 
 - The UI and AI flows are changing quickly.
 - Some runtime/model files may be local-only or excluded from the repository.
-- Some folders and schemes still use the legacy `SafeKids Search3.1` name.
+- Some folders and schemes still use the legacy `VIUK One` name.
 - The app should not be treated as production-ready security or safety software without additional review.
 - API keys and private credentials must not be committed to source control.
 
@@ -165,8 +165,8 @@ The goal would be maintenance support, not hiding application functionality behi
 ## Repository Layout
 
 ```text
-SafeKids Search3.1/
-  SafeKids Search3.1/
+VIUK One/
+  VIUK One/
     App/              App entry point, brand constants, app-wide wiring
     Core/             Shared app infrastructure and reusable primitives
     Home/             VIUK One home workspace
@@ -190,22 +190,22 @@ Requirements:
 Open the project:
 
 ```text
-SafeKids Search3.1/SafeKids Search3.1.xcodeproj
+VIUK One/VIUK One.xcodeproj
 ```
 
-Build the `SafeKids Search3.1` scheme. The app product is branded as `VIUK One`.
+Build the `VIUK One` scheme. The app product is branded as `VIUK One`.
 
 For CLI builds, the repository includes an isolated build script:
 
 ```zsh
-/Users/hikumasoutosabu/Documents/Playground/SafeKids\ Search3.1/Scripts/run-isolated-xcodebuild.sh CODE_SIGNING_ALLOWED=NO build
+/Users/hikumasoutosabu/Documents/Playground/VIUK\ One/Scripts/run-isolated-xcodebuild.sh CODE_SIGNING_ALLOWED=NO build
 ```
 
 With a custom DerivedData directory:
 
 ```zsh
 VIUK_DERIVED_DATA_DIR="/tmp/viuk-one-derived" \
-  "/Users/hikumasoutosabu/Documents/Playground/SafeKids Search3.1/Scripts/run-isolated-xcodebuild.sh" \
+  "/Users/hikumasoutosabu/Documents/Playground/VIUK One/Scripts/run-isolated-xcodebuild.sh" \
   CODE_SIGNING_ALLOWED=NO build
 ```
 

@@ -1,0 +1,194 @@
+/*
+仕様:
+- 役割: 旧プラン選択UIの退避版。現在の実装へ置き換える前の参照用。
+- 状態: `.disabled` のためビルド対象外。
+- 触る場面: 現行 `Onboarding/PlanSelectionView.swift` の比較材料として見るときだけ使う。
+*/
+//
+// Legacy plan selection view kept for reference only.
+// The active implementation lives in PlanSelectionView.swift.
+//
+#if false
+import SwiftUI
+
+struct PlanSelectionView: View {
+    @Binding var isCompleted: Bool
+    @State private var productKey: String = ""
+    @State private var showError = false
+    @State private var errorMessage = ""
+    @State private var selectedOption: Int = 0  // 0: Free, 1: ProductKey
+    @ObservedObject private var subscriptionManager = SubscriptionManager.shared
+    
+    var body: some View {
+        VStack(spacing: 24) {
+            // ヘッダー
+            VStack(spacing: 8) {
+                Image(systemName: "star.circle.fill")
+                    .font(.system(size: 60))
+                    .foregroundColor(.blue)
+                
+                Text("プランを選択")
+                    .font(.system(size: 28, weight: .bold))
+                
+                Text("プロダクトキーをお持ちですか？")
+                    .font(.system(size: 16))
+                    .foregroundColor(.secondary)
+            }
+            .padding(.top, 40)
+            
+            // 選択肢
+            VStack(spacing: 16) {
+                // Freeプラン
+                OptionCard(
+                    title: "無料で始める",
+                    subtitle: "基本的な閲覧機能のみ",
+                    icon: "hand.wave.fill",
+                    color: .gray,
+                    isSelected: selectedOption == 0
+                ) {
+                    selectedOption = 0
+                    showError = false
+                }
+                
+                // プロダクトキー
+                OptionCard(
+                    title: "プロダクトキーを持っている",
+                    subtitle: "StandardまたはPremiumプラン",
+                    icon: "key.fill",
+                    color: .blue,
+                    isSelected: selectedOption == 1
+                ) {
+                    selectedOption = 1
+                    showError = false
+                }
+            }
+            .padding(.horizontal)
+            
+            // プロダクトキー入力フィールド
+            if selectedOption == 1 {
+                VStack(spacing: 12) {
+                    TextField("プロダクトキーを入力", text: $productKey)
+                        .textFieldStyle(RoundedBorderTextFieldStyle())
+                        .padding(.horizontal)
+                    
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("対応プロダクトキー:")
+                            .font(.system(size: 12, weight: .bold))
+                        Text("• Standard: STD-XXXX-XXXX")
+                            .font(.system(size: 11))
+                        Text("• Premium: PRE-XXXX-XXXX")
+                            .font(.system(size: 11))
+                    }
+                    .foregroundColor(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal)
+                    
+                    if showError {
+                        Text(errorMessage)
+                            .font(.system(size: 14))
+                            .foregroundColor(.red)
+                    }
+                }
+                .transition(.move(edge: .top).combined(with: .opacity))
+            }
+            
+            Spacer()
+            
+            // 続行ボタン
+            Button(action: handleContinue) {
+                Text("続行")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(canContinue ? Color.blue : Color.gray)
+                    .cornerRadius(12)
+            }
+            .disabled(!canContinue)
+            .padding(.horizontal)
+            .padding(.bottom, 40)
+        }
+        .animation(.easeInOut, value: selectedOption)
+    }
+    
+    private var canContinue: Bool {
+        if selectedOption == 0 {
+            return true  // Freeプランは常にOK
+        } else {
+            return !productKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+    }
+    
+    private func handleContinue() {
+        if selectedOption == 0 {
+            // Freeプラン
+            subscriptionManager.setFreePlan()
+            UserDefaults.standard.set(true, forKey: "hasSelectedPlan")
+            withAnimation {
+                isCompleted = true
+            }
+        } else {
+            // プロダクトキー認証
+            if subscriptionManager.activateProductKey(productKey) {
+                UserDefaults.standard.set(true, forKey: "hasSelectedPlan")
+                withAnimation {
+                    isCompleted = true
+                }
+            } else {
+                showError = true
+                errorMessage = "無効なプロダクトキーです"
+            }
+        }
+    }
+}
+
+// 選択肢カード
+struct OptionCard: View {
+    let title: String
+    let subtitle: String
+    let icon: String
+    let color: Color
+    let isSelected: Bool
+    let action: () -> Void
+    
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 16) {
+                Image(systemName: icon)
+                    .font(.system(size: 32))
+                    .foregroundColor(color)
+                    .frame(width: 60)
+                
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title)
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundColor(.primary)
+                    
+                    Text(subtitle)
+                        .font(.system(size: 14))
+                        .foregroundColor(.secondary)
+                }
+                
+                Spacer()
+                
+                if isSelected {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 24))
+                        .foregroundColor(.blue)
+                }
+            }
+            .padding()
+            .background(
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(Color.gray.opacity(0.08))
+                    .shadow(color: isSelected ? .blue.opacity(0.3) : .black.opacity(0.1), radius: 8, x: 0, y: 2)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 12)
+                    .stroke(isSelected ? Color.blue : Color.clear, lineWidth: 2)
+            )
+        }
+        .buttonStyle(PlainButtonStyle())
+    }
+}
+#endif
