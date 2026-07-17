@@ -2,7 +2,6 @@
 
 VIUK One は、Web、学習、AI、ストーリー体験をひとつのワークスペースから扱う SwiftUI アプリです。
 
-旧プロジェクト名として `VIUK One` がパスやスキーム名に残っていますが、アプリ上の表示名は `VIUK One` です。
 
 ## What This Project Is
 
